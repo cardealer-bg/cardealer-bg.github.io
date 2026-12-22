@@ -58,6 +58,12 @@ def main():
                 rep["Nije pročitano"].append(f'{o["make"]} {o["model"]} (#{i}) – sumnjiva cena {n["price"]}, '
                                              f'na listi ostaje {o.get("price")}')
                 continue
+            others = {c.get("price") for c in cars if c["id"] != i and not c.get("sold")}
+            if o.get("price") != n["price"] and n["price"] in others and not 0.85 <= eur(n["price"]) / max(eur(o.get("price")), 1) <= 1.15:
+                # new price is exactly another of our cars' price and far from the old one: read from the wrong ad
+                rep["Nije pročitano"].append(f'{o["make"]} {o["model"]} (#{i}) – sumnjiva cena {n["price"]} (cena drugog oglasa), '
+                                             f'na listi ostaje {o.get("price")}')
+                continue
             if o.get("price") != n["price"]:
                 typ_list.append(("cena", [{"field": "Cena", "old": o.get("price", ""), "new": n["price"]}]))
             d = []

@@ -97,7 +97,11 @@ def parse_ad(title, text, ad_id, url, dom_price=""):
     desc, _ = section(ls, "Opis", after)
     price, note_p = "", ""
     dp = re.match(r"^(\d{1,3}(?:\.\d{3})+|\d{3,})\s*€", (dom_price or "").strip())
-    for k, l in enumerate(ls):
+    # Without the price element, look only at the top of the page (title/price block, before
+    # "Opšte informacije"): lower down are the dealer's other ads with their prices (that is how
+    # Fiat 500L #31269624 got 31.900 € and 34.500 € of other cars). Not found = ad stays unread.
+    head = min([x for x in (i1, i2) if x >= 0], default=len(ls))
+    for k, l in enumerate(ls if dp else ls[:head]):
         m = re.match(r"^(\d{1,3}(?:\.\d{3})+|\d{3,})\s*€\s*(.*)$", l)
         if m and dp and m.group(1) != dp.group(1): continue  # another ad's price (banner / similar ads)
         if m:

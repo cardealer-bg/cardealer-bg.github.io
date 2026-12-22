@@ -22,7 +22,7 @@ def fix_words(s):
 # page text that is not equipment (dealer box, model info box, slogans, ratings)
 JUNK = re.compile(r"kontakt podaci|car dealer|kompletna ponuda|^beograd$|čelebonovi|celebonovi|klik da vidi|^trgovac$|"
                   r"više informacija|vise informacija|sadržaj sajta|sadrzaj sajta|iskustva vozača|iskustva vozaca|"
-                  r"pogledaj detaljnije|dont dream|don't dream|^\d+([.,]\d+)?$|\(\d{4}\s*-\s*(\d{4}|trenutno)\)", re.I)
+                  r"pogledaj detaljnije|\(mo(ž|z)e zamena\)|dont dream|don't dream|^\d+([.,]\d+)?$|\(\d{4}\s*-\s*(\d{4}|trenutno)\)", re.I)
 
 def clean(xs):
     return [x for x in xs or [] if x and not JUNK.search(x)]
