@@ -126,10 +126,13 @@ def main():
         ads, total = {}, None
         for n in range(1, 11):
             url = DEALER + ("" if n == 1 else f"&page={n}")
-            try:
-                r = pg.goto(url, wait_until="domcontentloaded", timeout=60000); pg.wait_for_timeout(2500)
-            except Exception as e:
-                print("dealer page error", n, e); break
+            r, err = None, None
+            for attempt in range(3):  # a slow or briefly unreachable site should not cancel the whole check
+                try:
+                    r = pg.goto(url, wait_until="domcontentloaded", timeout=60000); pg.wait_for_timeout(2500); err = None; break
+                except Exception as e:
+                    err = e; print("dealer page error", n, "attempt", attempt + 1, e); time.sleep(20)
+            if err: break
             if r and r.status >= 400: print("dealer page HTTP", r.status); break
             body = pg.inner_text("body")
             open(os.path.join(out, f"dealer_page{n}.txt"), "w").write(body)

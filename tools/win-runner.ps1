@@ -78,6 +78,8 @@ Get-Process Runner.Listener -ErrorAction SilentlyContinue | Stop-Process -Force 
 if ($LASTEXITCODE -ne 0) { Say 'Povezivanje nije uspelo. Uzmite novi kod sa iste GitHub stranice i pokrenite komandu ponovo.'; return }
 
 Say '5/5  Pokretanje u pozadini (i posle restarta racunara)...'
+# racunar na struji ne ide na spavanje, da provera oglasa moze da radi i kad niko ne radi za njim
+try { powercfg /change standby-timeout-ac 0; powercfg /change hibernate-timeout-ac 0; Write-Host 'Na struji racunar vise ne ide na spavanje (ekran moze da se gasi).' } catch {}
 # Git Bash mora biti na PATH-u za korake azuriranja (shell: bash)
 $gitBin = Split-Path $gitBash
 $userPath = [Environment]::GetEnvironmentVariable('Path','User')
