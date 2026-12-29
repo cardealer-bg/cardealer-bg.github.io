@@ -64,6 +64,8 @@ Write-Host "  $REPO/settings/actions/runners/new?arch=x64&os=win"
 Write-Host "U delu 'Configure' kopirajte SAMO kod iza  --token  (niz velikih slova i brojeva)."
 $TOKEN = (Read-Host 'Nalepite kod ovde i pritisnite Enter').Trim()
 if ($TOKEN -match '--token\s+(\S+)') { $TOKEN = $Matches[1] }
+$TOKEN = $TOKEN.Trim('"', "'", ' ', '`')
+if ($TOKEN -notmatch '^[A-Z0-9]{20,}$') { Write-Host "Kod izgleda neobicno ($($TOKEN.Length) znakova). Treba samo niz velikih slova i brojeva iza --token." -ForegroundColor Yellow }
 if (-not $TOKEN) { Say 'Kod nije unet.'; return }
 
 Set-Location $DIR
@@ -74,8 +76,22 @@ if (-not (Test-Path (Join-Path $DIR 'config.cmd'))) {
   Remove-Item runner.zip
 }
 Get-Process Runner.Listener -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-& .\config.cmd --unattended --replace --url $REPO --token $TOKEN --name $env:COMPUTERNAME --labels cardealer
-if ($LASTEXITCODE -ne 0) { Say 'Povezivanje nije uspelo. Uzmite novi kod sa iste GitHub stranice i pokrenite komandu ponovo.'; return }
+$NAME = ($env:COMPUTERNAME -replace '[^A-Za-z0-9-]', '')
+if (-not $NAME) { $NAME = 'salon-pc' }
+# ostaci prethodnog pokusaja ("already configured") se brisu; --replace zamenjuje isto ime na GitHubu
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $DIR '.runner'), (Join-Path $DIR '.credentials'), (Join-Path $DIR '.credentials_rsaparams')
+$ErrorActionPreference = 'Continue'
+$out = (& .\config.cmd --unattended --replace --url $REPO --token $TOKEN --name $NAME --labels cardealer --work _work 2>&1 | Out-String)
+$code = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+Write-Host $out
+if ($code -ne 0) {
+  $why = ($out -split "`n" | Where-Object { $_ -match 'error|Error|Http|denied|Not Found|expired|already' } | Select-Object -Last 3) -join "`n"
+  Say 'Povezivanje nije uspelo. Razlog:'
+  Write-Host ($(if ($why) { $why } else { $out.Trim() })) -ForegroundColor Yellow
+  Write-Host 'Uslikajte ovaj prozor i posaljite ga. Za novi pokusaj uzmite NOV kod sa GitHub stranice (kod vazi 1 sat i samo jednom).'
+  return
+}
 
 Say '5/5  Pokretanje u pozadini (i posle restarta racunara)...'
 # racunar na struji ne ide na spavanje, da provera oglasa moze da radi i kad niko ne radi za njim
